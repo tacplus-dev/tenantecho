@@ -11,6 +11,7 @@ Go. Unreleased; tacplus floor 2.4 (declared, #1 still open).
 - Nothing approved and unblocked; every open approved issue is in Later.
 - Contribute a ping page to the fleet's gateway: the example module (#7). Agent, at Jody's request, 2026-11-06.
 - Test surface for the fleet's functional suite: record-plane RPCs (Put/Get/InsertIfAbsent/ReplaceIfUnchanged/Apply/Watch) and PingPeer, 0.3 ([#19](https://github.com/tacplus-dev/tenantecho/issues/19)). Part of fleet-seatrials#88, the functional suite's test surface (Jody, 2026-11-30: "I do want the testing"); hub, 2026-12-01, under Jody's "I think we need all of this. And we should do it in parallel".
+- Inherited (looper#264): Retire GitHub Actions here: planning-files.yml goes to the build pipeline (looper#18) (#26), the other half of tacplus-dev/looper#18, which is approved; its approval came with it (looper#342). The looper, 2026-12-02.
 
 ## Later
 - Declare the tacplus floor 2.4 and pass the gates on it (#1), blocked on tacplus-dev/tacplus#189
