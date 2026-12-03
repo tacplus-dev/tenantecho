@@ -4,7 +4,7 @@
 # are declared in proto/clients/echoweb.proto. The fleet builder regenerates
 # them here against the fleet's merged protos before `npm run build`.
 kind: client
-tacplus: "2.6"
+tacplus: "2.8"
 language: typescript
 # Its own package is echoweb: every other package here is a service it calls.
 pkg: com.github.tacplusdev.echoweb
