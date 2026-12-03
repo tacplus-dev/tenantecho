@@ -1,0 +1,20 @@
+the local build of tenantecho 2b165f7, the gates full on base 7de8e77, in the build image it pins, on this looper VM: its full log is /var/lib/looper-cache/work/tenantecho/runs/20261203T014236Z-issue-24/builds/20261203T014406Z-2375124342.log
+it is waiting for a build slot: all 2 of this looper VM's (LOOPER_VM_BUILDS) are taken: fleet-seatrials#117 802c215, fleet-seatrials#86 7dff466
+[2026-12-03T01:54:07Z] waiting for the local build's verdict: running since 10m
+[2026-12-03T02:04:07Z] waiting for the local build's verdict: running since 20m
+[2026-12-03T02:14:07Z] waiting for the local build's verdict: running since 30m
+[2026-12-03T02:24:07Z] waiting for the local build's verdict: running since 40m
+[2026-12-03T02:34:07Z] waiting for the local build's verdict: running since 50m
+[2026-12-03T02:44:07Z] waiting for the local build's verdict: running since 1h
+[2026-12-03T02:54:07Z] waiting for the local build's verdict: running since 1h10m
+[2026-12-03T03:04:07Z] waiting for the local build's verdict: running since 1h20m
+[2026-12-03T03:14:07Z] waiting for the local build's verdict: running since 1h30m
+[2026-12-03T03:24:07Z] waiting for the local build's verdict: running since 1h40m
+[2026-12-03T03:34:07Z] waiting for the local build's verdict: running since 1h50m
+[2026-12-03T03:44:07Z] waiting for the local build's verdict: running since 2h
+[2026-12-03T03:54:07Z] waiting for the local build's verdict: running since 2h10m
+[2026-12-03T04:04:07Z] waiting for the local build's verdict: running since 2h20m
+[2026-12-03T04:14:07Z] waiting for the local build's verdict: running since 2h30m
+[2026-12-03T04:24:07Z] waiting for the local build's verdict: running since 2h40m
+[2026-12-03T04:34:07Z] waiting for the local build's verdict: running since 2h50m
+it took build slot 1 of 2 after 10583s waiting
