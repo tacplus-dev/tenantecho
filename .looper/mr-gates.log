@@ -1,0 +1,4 @@
+the local build of tenantecho 215bdb4, the gates full on base 7de8e77, in the build image it pins, on this looper VM: its full log is /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T033429Z-2305526861.log
+it is waiting for a build slot: all 2 of this looper VM's (LOOPER_VM_BUILDS) are taken: fleet-seatrials#129 3f60617, looper#382 400eb87
+it took build slot 1 of 2 after 110s waiting
+verdict: success: the gates full passed

@@ -1,0 +1,167 @@
+= init
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; git log --oneline -3; git diff --stat; /usr/local/bin/repo-looper --repo tenantecho --pr-text 22 | tail -60; /usr/local/bin/repo-looper --repo tenantecho --issue-text 21 | tail -20
+= task_started
+= task_notification
+< 7de8e77 ROADMAP: #19, part of an approved parent's scope 2b120b0 HISTORY.md and the planning files: the nightly's (looper#273) a3bd69a HISTORY.md: #18 (looper)  PROPOSALS.md          | 1 +  STATE.md              | 6 +++---  tacplus.lock          | 4 ++--  tacplus.yaml          | 2 +-  web/package-lo...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; git diff; gh release list --repo tacplus-dev/tacplus --limit 5; gh pr view 22 --repo tacplus-dev/tenantecho --json headRefOid,state,statusCheckRollup -q '.headRefOid,.state'; git log --oneline origin/main -3; git branch -r | grep -i release
+< diff --git a/PROPOSALS.md b/PROPOSALS.md index b41503d..1fe2e7c 100644 --- a/PROPOSALS.md +++ b/PROPOSALS.md @@ -9,6 +9,7 @@ the looper then marks it `promoted` or `declined` here with the date.  - **README examples use tenant names, not tids** (2026-10-28, #5): the README and tests show `tenants/ac...
+= thinking_tokens
+= thinking_tokens
+> Bash grep -o '2b40f0b3[^"]\{0,10\}' -m3 /var/lib/looper-cache/work/tenantecho/runs/20261202T204045Z-issue-21/claude.log 2>&1 | head; grep -o '[^"]\{0,300\}manifests/2.8.0[^"]\{0,200\}' /var/lib/looper-cache/work/tenantecho/runs/20261202T204045Z-issue-21/claude.log 2>&1 | head -3; which crane skopeo oras ...
+< Exit code 1 2b40f0b31b3143153b 2b40f0b31b3143153b 2b40f0b3...) in bo
+> Bash grep -o '.\{0,400\}2b40f0b31b3143153b.\{0,100\}' -m2 /var/lib/looper-cache/work/tenantecho/runs/20261202T204045Z-issue-21/claude.log | head -c 1500
+< < HTTP/2 200  docker-content-digest: sha256:2b40f0b31b3143153bfb13f19f61bf5f591184687a846fe4662e4d34ec249911 HTTP/2 200  docker-content-digest: sha256:94122edc1 < --- a/tacplus.lock +++ b/tacplus.lock -tacplus: 2.6.17 -build_image: ghcr.io/tacplus-dev/tacplus/build:2.6.17@sha256:a198ca1cb06238570...
+Version 2.8.1 is out now; the acceptance criteria ask for 2.8's newest patch. I'll resolve its digest from ghcr.
+> Bash for v in 2.8.0 2.8.1; do t=$(curl -s "https://ghcr.io/token?scope=repository:tacplus-dev/tacplus/build:pull" | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])'); curl -sI -H "Authorization: Bearer $t" -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distri...
+< HTTP/2 200  docker-content-digest: sha256:2b40f0b31b3143153bfb13f19f61bf5f591184687a846fe4662e4d34ec249911 HTTP/2 200  docker-content-digest: sha256:1de1cfdf7d02d44509bcb6ae48668ec28cbb86b7568006b29aa3db265c39723d
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; for f in tacplus.lock web/tacplus.lock; do sed -i 's/^tacplus: 2.8.0$/tacplus: 2.8.1/; s#build:2.8.0@sha256:2b40f0b31b3143153bfb13f19f61bf5f591184687a846fe4662e4d34ec249911#build:2.8.1@sha256:1de1cfdf7d02d44509bcb6ae48668ec28cbb86b7568006b29aa3db26...
+< # The tacplus release and build image every build of this repository runs, exactly. # Written by `tacplus pin`; move it with `tacplus pin`, in a commit. A build never moves it. tacplus: 2.8.1 build_image: ghcr.io/tacplus-dev/tacplus/build:2.8.1@sha256:1de1cfdf7d02d44509bcb6ae48668ec28cbb86b7568006b2...
+= thinking_tokens
+= thinking_tokens
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; grep -n '"node_modules/.*ws"' web/package-lock.json; sed -i 's/Last updated: 2026-12-02 by looper (#21)/Last updated: 2026-12-03 by looper (#21)/' STATE.md git add tacplus.yaml web/tacplus.yaml tacplus.lock web/tacplus.lock web/package-lock.json &&...
+< Exit code 128 402:    "node_modules/@types/ws": { 1271:    "node_modules/ws": { Author identity unknown  *** Please tell me who you are.  Run    git config --global user.email "you@example.com"   git config --global user.name "Your Name"  to set your account's default identity. Omit --global to set ...
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; git log -3 --format='%an <%ae>' origin/looper/tenantecho-21 2>/dev/null; git log -3 --format='%an <%ae>'
+< root <root@looper-vm-tacplus-dev-dp8b.us-central1-b.c.tacplus-ci.internal> tenantecho-looper <looper-21@tenantecho.looper.invalid> tenantecho-looper <looper-21@tenantecho.looper.invalid> Jody Scott <jody@aporeto.com> jodydadescott <jody@thescottsweb.com> jodydadescott <jody@thescottsweb.com>
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; git config user.name tenantecho-looper; git config user.email looper-21@tenantecho.looper.invalid git add tacplus.yaml web/tacplus.yaml tacplus.lock web/tacplus.lock web/package-lock.json && git commit -q -m "tacplus floor 2.8, pinned to 2.8.1; ws ...
+< 215bdb4 STATE.md: floor 2.8, pin 2.8.1 (#21) fe2bb32 PROPOSALS.md: floating depends turn main red (#21) 6be9bba tacplus floor 2.8, pinned to 2.8.1; ws 8.23.1 (#21) 7de8e77 ROADMAP: #19, part of an approved parent's scope
+Going straight to --land (it builds the same gate set); run detached.
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; /usr/local/bin/repo-looper --repo tenantecho --issue 21 --checkpoint "Done: 6be9bba floor 2.8, locks pin 2.8.1 (newest 2.8 patch) build:2.8.1@sha256:1de1cfdf..., ws 8.23.1 (GHSA-37g9-w4hg-h9qr); fe2bb32 PROPOSALS; 215bdb4 STATE. Left: --land (updat...
+< [2026-12-03T00:34:12Z] checkpoint of #21 (a step) pushed to looper/tenantecho-21:  9 files changed, 322 insertions(+), 12 deletions(-) 2440237
+> Monitor while kill -0 2440237 2>/dev/null; do sleep 30; done; tail -15 /tmp/land21.log
+< <tool_use_error>InputValidationError: [   {     "origin": "number",     "code": "too_big",     "maximum": 3600000,     "inclusive": true,     "path": [       "timeout_ms"     ],     "message": "timeout_ms must be ≤ 3600000"   } ]  This tool's schema was not sent to the API — it was not in the discov...
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; tail -5 /tmp/land21.log
+= task_started
+= task_notification
+< [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250)
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; tail -5 /tmp/land21.log
+= task_started
+= task_notification
+< [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250)
+> Bash ls -t /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/ 2>/dev/null | head; for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; tail -5 /tmp/land21.log
+= task_started
+= task_notification
+< 20261203T003413Z-2043912288.log 20261203T003413Z-2043912288.started 20261203T003413Z-2043912288.wait 20261203T003413Z-2043912288.taken [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on ...
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; tail -5 /tmp/land21.log; tail -3 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log
+= task_started
+= task_notification
+< [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250) still waiting for a build slot: 2114s so far still waiting for a build slot:...
+Still waiting on a build slot (~37 min so far) for the --land build of the 2.8.1 pin. I'll keep polling.
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; tail -3 /tmp/land21.log; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; tail -3 /tmp/land21.log; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; tail -3 /tmp/land21.log; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log
+= task_started
+= task_notification
+< [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250) still waiting for a build slot: 2778s so far still waiting for a build slot:...
+= task_started
+= task_notification
+< [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250) still waiting for a build slot: 3325s so far still waiting for a build slot:...
+= task_started
+= task_notification
+< [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on this looper VM before the merge request opens (looper#250) in the queue: 16 repositories ahead of it (fleet-seatrials, oauth, operator,...
+= thinking_tokens
+= thinking_tokens
+Queue has 16 repositories ahead; still within the time budget, so I keep polling.
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; grep -v 'waiting for a build slot' /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | tail -3
+= task_started
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-300
+= task_notification
+< 01:50 still waiting for a build slot: 4541s so far in the queue: 14 repositories ahead of it (kernel, fleet-seatrials, fleet-dev, llmproxy, messaging, looper, operator, skipper, gateway, stratum, oauth, eventbus, doppelganger, onscreen)
+= task_started
+= task_notification
+< 02:00 still waiting for a build slot: 5090s so far in the queue: 14 repositories ahead of it (fleet-dev, fleet-seatrials, llmproxy, messaging, looper, kernel, operator, skipper, gateway, stratum, oauth, eventbus, doppelganger, onscreen)
+= task_started
+= task_notification
+< 02:09 in the queue: 14 repositories ahead of it (messaging, fleet-dev, looper, kernel, operator, skipper, gateway, stratum, oauth, eventbus, doppelganger, llmproxy, onscreen, fleet-seatrials) in the queue: 13 repositories ahead of it (looper, messaging, kernel, operator, skipper, gateway, stratum, o...
+= task_started
+= task_notification
+< 02:19 in the queue: 13 repositories ahead of it (looper, skipper, gateway, stratum, kernel, oauth, eventbus, doppelganger, messaging, llmproxy, onscreen, operator, fleet-seatrials) still waiting for a build slot: 6234s so far
+= thinking_tokens
+= thinking_tokens
+The queue isn't getting shorter (other repositories keep rejoining it). I'll keep polling until about 04:00 and then checkpoint if it hasn't run by then.
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -1 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-300; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -1 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-300; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -1 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-300; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.log
+= task_started
+= task_notification
+< 02:28 still waiting for a build slot: 6837s so far
+= task_started
+= task_notification
+< 02:38 still waiting for a build slot: 7380s so far
+= task_started
+= task_notification
+< 02:47 still waiting for a build slot: 7983s so far
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; grep 'in the queue' /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | tail -1 | cut -c1-200; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.l...
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -1 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-200; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -1 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-200; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.log
+= task_started
+= task_notification
+< 02:57 in the queue: 10 repositories ahead of it (eventbus, stratum, doppelganger, messaging, llmproxy, onscreen, operator, looper, fleet-seatrials, kernel)
+= task_started
+= task_notification
+< 03:06 still waiting for a build slot: 9131s so far
+= task_started
+= task_notification
+< 03:16 in the queue: 5 repositories ahead of it (operator, llmproxy, looper, fleet-seatrials, kernel)
+Down to 5 ahead. Continuing to poll.
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-200; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.log
+> Bash for i in $(seq 1 19); do kill -0 2440237 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/20261203T003413Z-2043912288.log | cut -c1-200; kill -0 2440237 2>/dev/null || tail -8 /tmp/land21.log
+= task_started
+= task_notification
+< 03:25 still waiting for a build slot: 10216s so far still waiting for a build slot: 10277s so far
+= task_started
+= task_notification
+< 03:34 still waiting for a build slot: 10703s so far still waiting for a build slot: 10763s so far [2026-12-03T00:34:13Z] the gates full (no gates.yaml) on your commits rebased onto main-green 7de8e77, the last main the rolling check found green: a local build on this looper VM before the merge reque...
+= thinking_tokens
+= thinking_tokens
+= thinking_tokens
+The land got no build slot within its 3h limit (exit 2, nothing opened). The rule says to --land again, so I'm starting it again. About 45 minutes are left in this run.
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; /usr/local/bin/repo-looper --repo tenantecho --issue 21 --checkpoint "Done: 6be9bba floor 2.8, locks pin 2.8.1 (newest 2.8 patch) build:2.8.1@sha256:1de1cfdf..., ws 8.23.1 (GHSA-37g9-w4hg-h9qr, the send-back); fe2bb32 PROPOSALS; 215bdb4 STATE. --la...
+< [2026-12-03T03:34:27Z] checkpoint of #21 (a step) pushed to looper/tenantecho-21:  10 files changed, 434 insertions(+), 12 deletions(-) 562729
+> Bash for i in $(seq 1 19); do kill -0 562729 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /tmp/land21b.log | cut -c1-300; ls -t /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/*.log | head -1 | xargs tail -1 | cut -c1-200
+> Bash for i in $(seq 1 19); do kill -0 562729 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /tmp/land21b.log | cut -c1-300; ls -t /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/*.log | head -1 | xargs tail -1 | cut -c1-200
+> Bash for i in $(seq 1 19); do kill -0 562729 2>/dev/null || break; sleep 30; done; date -u +%H:%M; tail -2 /tmp/land21b.log | cut -c1-300; ls -t /var/lib/looper-cache/work/tenantecho/runs/20261203T003305Z-issue-21/builds/*.log | head -1 | xargs tail -1 | cut -c1-200
+= task_started
+= task_notification
+< 03:38 [2026-12-03T03:38:08Z] opened: the merge request #22 of looper/tenantecho-21, https://github.com/tacplus-dev/tenantecho/pull/22: 215bdb4 on main-green 7de8e77, the last main the rolling check found green, the gates full green (looper#250). [2026-12-03T03:38:08Z] Your run ends here: do not wait...
+< 03:38 [2026-12-03T03:38:08Z] opened: the merge request #22 of looper/tenantecho-21, https://github.com/tacplus-dev/tenantecho/pull/22: 215bdb4 on main-green 7de8e77, the last main the rolling check found green, the gates full green (looper#250). [2026-12-03T03:38:08Z] Your run ends here: do not wait...
+< 03:38 [2026-12-03T03:38:08Z] opened: the merge request #22 of looper/tenantecho-21, https://github.com/tacplus-dev/tenantecho/pull/22: 215bdb4 on main-green 7de8e77, the last main the rolling check found green, the gates full green (looper#250). [2026-12-03T03:38:08Z] Your run ends here: do not wait...
+The land passed and #22 is updated. Final checkpoint:
+> Bash cd /var/lib/looper-cache/work/tenantecho/issues/21; /usr/local/bin/repo-looper --repo tenantecho --issue 21 --checkpoint "Done: #22 updated to 215bdb4 on main-green 7de8e77, full gates green on the land: 6be9bba floor 2.8 in both tacplus.yaml, both locks pin 2.8.1 (2.8's newest patch) and build:2.8....
+= task_started
+= task_notification
+< [2026-12-03T03:38:39Z] checkpoint of #21 (a step) pushed to looper/tenantecho-21:  10 files changed, 429 insertions(+), 12 deletions(-)
+I've updated merge request #22 with the fix for what the merger sent back, and the full gates passed on the land's build. The merge request is now at `215bdb4`, on main-green `7de8e77`.
+
+**What the change does:**
+- **Security fix:** `web/package-lock.json` moves `ws` from 8.22.1 to 8.23.1, the fixed version for GHSA-37g9-w4hg-h9qr, which failed #22's security gate.
+- **tacplus floor:** `tacplus.yaml` and `web/tacplus.yaml` move to `"2.8"`, as the nightly scan asked. tacplus v2.8.1 came out after the last run, so both locks now pin 2.8.1 and `build:2.8.1@sha256:1de1cfdf…` instead of 2.8.0.
+- **Planning files:** `PROPOSALS.md` gets one entry: `depends` resolve to their dependencies' heads, which is how coop's floor change turned main red with no change here. `STATE.md` is updated in its own last commit.
+
+I couldn't run `tacplus pin` here because this machine has no container runtime. I wrote the locks by hand, with the digest of the `build:2.8.1` tag read from ghcr's registry API. The same lookup gives the digest the 2.8.0 pin already used, so the method matches. The land's build ran in that pinned image and passed.
+
+The first `--land` waited 3 hours without getting a build slot and opened nothing. The second one passed.
+
+No handlers changed. There are no `release/*` branches, so no backport is needed.
+
+**Left for the next run, once #22 merges:** tag `v0.2.7` on main after `just gates` passes there, check that `release.yml` ran, update the release line in `STATE.md`, then comment on #21 and close it.
+= success: I've updated merge request #22 with the fix for what the merger sent back, and the full gates passed on the land's build. The merge request is now at `215bdb4`, on main-green `7de8e77`.
+
+**What the change does:**
+- **Security fix:** `web/package-lock.json` moves `ws` from 8.22.1 to 8.23.1, the fixed version for GHSA-37g9-w4hg-h9qr, which failed #22's security gate.
+- **tacplus floor:** `tacplus.yaml` and `web/tacplus.yaml` move to `"2.8"`, as the nightly scan asked. tacplus v2.8.1 came out after the last run, so both locks now pin 2.8.1 and `build:2.8.1@sha256:1de1cfdf…` instead of 2.8.0.
+- **Planning files:** `PROPOSALS.md` gets one entry: `depends` resolve to their dependencies' heads, which is how coop's floor change turned main red with no change here. `STATE.md` is updated in its own last commit.
+
+I couldn't run `tacplus pin` here because this machine has no container runtime. I wrote the locks by hand, with the digest of the `build:2.8.1` tag read from ghcr's registry API. The same lookup gives the digest the 2.8.0 pin already used, so the method matches. The land's build ran in that pinned image and passed.
+
+The first `--land` waited 3 hours without getting a build slot and opened nothing. The second one passed.
+
+No handlers changed. There are no `release/*` branches, so no backport is needed.
+
+**Left for the next run, once #22 merges:** tag `v0.2.7` on main after `just gates` passes there, check that `release.yml` ran, update the release line in `STATE.md`, then comment on #21 and close it.
+= usage: {"claude-opus-5-5":{"inputTokens":48,"outputTokens":10957,"cacheReadInputTokens":1113761,"cacheCreationInputTokens":44414,"webSearchRequests":0,"costUSD":0.7973961999999999,"contextWindow":1000000,"maxOutputTokens":128000,"thinkingTokens":741,"canonicalModel":"claude-opus-5-5","provider":"firstParty","costBasis":"list"}}
