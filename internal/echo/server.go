@@ -27,6 +27,12 @@ type Server struct {
 	// Pigeons is the dog's side of the coop's thread; nil when this instance
 	// has no coop, and PingPigeon says so.
 	Pigeons *Pigeons
+	// Records is stratum's record plane, which the record rpcs drive; nil
+	// when this instance has none, and they say so.
+	Records Records
+	// Peer is the TenantEchoPeer client PingPeer calls; nil when this instance
+	// has none, and PingPeer says so.
+	Peer Peer
 
 	mu       sync.RWMutex
 	greeting string

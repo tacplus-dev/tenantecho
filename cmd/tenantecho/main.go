@@ -64,5 +64,12 @@ func run() error {
 	// The coop's thread comes back on this instance's subscription.
 	s.SetOnStreamCoopPigeonMessageBusStreamFunc(pigeons.OnMessage)
 	zap.L().Info("tenantecho", zap.String("served_by", servedBy))
-	return s.Run(&echo.Server{ServedBy: servedBy, Pigeons: pigeons})
+	return s.Run(&echo.Server{
+		ServedBy: servedBy,
+		Pigeons:  pigeons,
+		// The record rpcs' plane: stratum's record write surface, S2S.
+		Records: s.Grpc().Clients().Vservices().RecordMapClient(),
+		// PingPeer's target: another instance's TenantEchoPeer, S2S.
+		Peer: s.Grpc().Clients().Services().TenantEchoPeerClient(),
+	})
 }

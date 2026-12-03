@@ -20,6 +20,41 @@ That is the whole purpose: deployed into two tenant namespaces by the proof flee
 
 Registered in the tacplus registry as `tenantecho`, id 103.
 
+## The record plane and PingPeer: a test surface (0.3)
+
+fleet-seatrials' functional suite proves the record plane and S2S through the fleet's client, and no other
+client-facing rpc reaches them: stratum's record write surface is S2S only, and a client cannot hold a
+tenant service's token (#19). tenantecho owns one `(spec.record)` type per durability floor,
+`EchoRecordMemory`, `EchoRecordLocal` and `EchoRecordRemote` (`{key, owner, value}`, tenantecho alone writing,
+reading and watching them), and drives the plane for its callers. Each rpc routes by `tenant` like `Ping`,
+names a `level` that picks the type, and is one call of the plane on that tenant's stratum (the names lead with
+tacplus' registered verbs, the plane's own verb, `Put`, `Apply` and the rest being none, in the noun):
+
+| rpc | the plane's call | answers |
+|---|---|---|
+| `ExecuteRecordPut` | `Put<T>` | the entry's new `revision` |
+| `GetRecord` | `Get<T>` | `value`, `revision`, `owner`; `found: false` for the plane's `NOT_FOUND` |
+| `ExecuteRecordInsertIfAbsent` | `InsertIfAbsent<T>` | `revision`; `ALREADY_EXISTS` when present |
+| `ExecuteRecordReplaceIfUnchanged` | `ReplaceIfUnchanged<T>` on `expected_revision` | `revision`; `ABORTED` when changed, `NOT_FOUND` when absent |
+| `ExecuteRecordApply` | `Apply`, its ops in the plane's lock order | each op's `revision`, in the request's order; all or none, refused with the failing op's reason |
+| `SubscribeRecordChanges` | `Watch<T>Changes` from `from_revision`, relayed | a stream of `RecordChange`: from 0 the snapshot and `SNAPSHOT_DONE` (its revision), then `ADD`/`MODIFY`/`DELETE` with their revisions; resumed from the last revision received, none missed or repeated |
+
+A refusal is the plane's, code and message unchanged: tenantecho rewrites none, so a failing suite item names
+the plane's own answer. The durability floor is the generated wrapper's (a write is acked at its type's
+level, an `Apply` at the highest of its ops'); a `REMOTE` write needs a fleet with a cross-region redo. The
+platform ends a `SubscribeRecordChanges` when the caller's token expires (`UNAUTHENTICATED`), not tenantecho. The rows
+live in the fleet's stratum, so a fleet running 0.3 builds stratum with tenantecho's records in its set.
+
+`PingPeer(tenant, peer_tenant)` calls `peer_tenant`'s tenantecho over S2S as this instance (the S2S-only
+`TenantEchoPeer.PingInstance`, which only tenantecho may call) and answers with what it got: `code` and
+`code_name`, `message`, the peer's `served_by` when it answered, and `caller`, this instance. S2S never
+crosses tenants (tacplus-dev/tacplus#258): another tenant's is `PERMISSION_DENIED` (7), which the generated
+client refuses before any call; this tenant's own answers, served by this tenant, which shows the refusal is
+the tenant boundary and not the wiring.
+
+Every call these rpcs make carries the request's `trace_id` (tacplus-dev/looper#51): the plane's request,
+the row it writes and each `Apply` op, and the peer call.
+
 ## The ping page (`web/`)
 
 tenantecho is the example contribution to a fleet's gateway (tacplus `docs/USER.md`, "Contributing

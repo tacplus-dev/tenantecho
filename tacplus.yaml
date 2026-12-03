@@ -1,6 +1,6 @@
 kind: service
 # The compiler line this repository builds with: the looper runs its latest patch.
-tacplus: "2.6"
+tacplus: "2.8"
 language: go
 src: proto
 depends:
@@ -8,6 +8,9 @@ depends:
   # PigeonMessage thread, which publishes through the eventbus broker.
   - coop
   - eventbus
+  # The record rpcs (#19) write, read and watch tenantecho's own records through
+  # stratum's record write surface (S2S); nothing is published on the bus.
+  - stratum
 # pkg is derived from go.mod (the org name has a hyphen, which pkg cannot carry).
 # A derived Go package is <module>/tacplus, so the output segment must be "tacplus".
 output-dir: tacplus
