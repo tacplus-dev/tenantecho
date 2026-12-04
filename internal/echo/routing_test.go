@@ -72,11 +72,10 @@ func TestCallReachesTheNamedTenantsInstance(t *testing.T) {
 	}
 
 	// Another tenant's instance refuses, on every rpc.
-	if _, err := instances[beta].Ping(ctx, &pb.PingRequest{Message: "hi", Tenant: acme}); status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("Ping for %s on %s's instance: want PermissionDenied, got %v", acme, beta, err)
-	}
-	if _, err := instances[beta].PingPigeon(ctx, &pb.PingPigeonRequest{Message: "hi", Tenant: acme}); status.Code(err) != codes.PermissionDenied {
-		t.Fatalf("PingPigeon for %s on %s's instance: want PermissionDenied, got %v", acme, beta, err)
+	for name, call := range unaryCalls(acme) {
+		if err := call(ctx, instances[beta]); status.Code(err) != codes.PermissionDenied {
+			t.Fatalf("%s for %s on %s's instance: want PermissionDenied, got %v", name, acme, beta, err)
+		}
 	}
 
 	// A missing or malformed tid is never defaulted: refused on both sides.
@@ -84,27 +83,74 @@ func TestCallReachesTheNamedTenantsInstance(t *testing.T) {
 		if _, err := serviceconnection.RouteTenant("tenant", bad); status.Code(err) != codes.InvalidArgument {
 			t.Fatalf("caller with tenant %q: want InvalidArgument, got %v", bad, err)
 		}
-		if _, err := instances[acme].Ping(ctx, &pb.PingRequest{Message: "hi", Tenant: bad}); status.Code(err) != codes.InvalidArgument {
-			t.Fatalf("Ping with tenant %q: want InvalidArgument, got %v", bad, err)
-		}
-		if _, err := instances[acme].PingPigeon(ctx, &pb.PingPigeonRequest{Message: "hi", Tenant: bad}); status.Code(err) != codes.InvalidArgument {
-			t.Fatalf("PingPigeon with tenant %q: want InvalidArgument, got %v", bad, err)
+		for name, call := range unaryCalls(bad) {
+			if err := call(ctx, instances[acme]); status.Code(err) != codes.InvalidArgument {
+				t.Fatalf("%s with tenant %q: want InvalidArgument, got %v", name, bad, err)
+			}
 		}
 	}
 }
 
-// Every TenantEcho rpc routes by its request's tenant (the target tid), a
+// unaryCalls are TenantEcho's unary rpcs, each with a valid request for tenant.
+func unaryCalls(tenant string) map[string]func(context.Context, *fe.TenantEcho) error {
+	local := pb.RecordLevel_RECORD_LEVEL_LOCAL
+	return map[string]func(context.Context, *fe.TenantEcho) error{
+		"Ping": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.Ping(ctx, &pb.PingRequest{Message: "hi", Tenant: tenant})
+			return err
+		},
+		"PingPigeon": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.PingPigeon(ctx, &pb.PingPigeonRequest{Message: "hi", Tenant: tenant})
+			return err
+		},
+		"ExecuteRecordPut": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.ExecuteRecordPut(ctx, &pb.RecordPutRequest{Tenant: tenant, Level: local, Key: "k"})
+			return err
+		},
+		"GetRecord": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.GetRecord(ctx, &pb.RecordGetRequest{Tenant: tenant, Level: local, Key: "k"})
+			return err
+		},
+		"ExecuteRecordInsertIfAbsent": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.ExecuteRecordInsertIfAbsent(ctx, &pb.RecordInsertIfAbsentRequest{Tenant: tenant, Level: local, Key: "k"})
+			return err
+		},
+		"ExecuteRecordReplaceIfUnchanged": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.ExecuteRecordReplaceIfUnchanged(ctx, &pb.RecordReplaceIfUnchangedRequest{Tenant: tenant, Level: local, Key: "k"})
+			return err
+		},
+		"ExecuteRecordApply": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.ExecuteRecordApply(ctx, &pb.RecordApplyRequest{Tenant: tenant, Ops: []*pb.RecordApplyOp{
+				{Verb: pb.RecordApplyVerb_RECORD_APPLY_VERB_PUT, Level: local, Key: "k"},
+			}})
+			return err
+		},
+		"PingPeer": func(ctx context.Context, w *fe.TenantEcho) error {
+			_, err := w.PingPeer(ctx, &pb.PingPeerRequest{Tenant: tenant, PeerTenant: "acme0001"})
+			return err
+		},
+	}
+}
+
+// Every rpc, TenantEcho's and TenantEchoPeer's, routes by its request's tenant (the target tid), a
 // plain top-level string, through the default door: only members of the
 // target tenant get in, so a call lands in the caller's own tenant's instance
 // or is refused. That is the proof; RPC_FLAG_ANY_TENANT would void it.
 func TestEveryRpcRoutesByTenant(t *testing.T) {
-	svc := pb.File_services_tenantecho_proto.Services().ByName("TenantEcho")
-	if svc == nil {
-		t.Fatal("no TenantEcho service")
+	for _, name := range []protoreflect.Name{"TenantEcho", "TenantEchoPeer"} {
+		svc := pb.File_services_tenantecho_proto.Services().ByName(name)
+		if svc == nil {
+			t.Fatalf("no %s service", name)
+		}
+		everyRpcRoutesByTenant(t, svc)
 	}
+}
+
+func everyRpcRoutesByTenant(t *testing.T, svc protoreflect.ServiceDescriptor) {
+	t.Helper()
 	methods := svc.Methods()
 	if methods.Len() == 0 {
-		t.Fatal("TenantEcho has no rpcs")
+		t.Fatalf("%s has no rpcs", svc.Name())
 	}
 	for i := range methods.Len() {
 		m := methods.Get(i)
