@@ -378,6 +378,9 @@ func (s *Server) ExecuteRecordReplaceIfUnchanged(ctx context.Context, _ *service
 // ExecuteRecordApply is the plane's Apply: the ops listed in its lock order (record
 // type full name, then key), and their revisions answered in the request's.
 func (s *Server) ExecuteRecordApply(ctx context.Context, _ *servicemanager.Caller, req *pb.RecordApplyRequest) (*pb.RecordApplyResponse, error) {
+	if s.Records == nil {
+		return nil, status.Error(codes.Unimplemented, "this instance has no record store")
+	}
 	type entry struct {
 		at       int
 		name     string

@@ -600,3 +600,10 @@ func TestRecordRpcsPropagateTraceID(t *testing.T) {
 		}
 	}
 }
+
+func TestRecordApplyWithoutStore(t *testing.T) {
+	_, err := (&Server{}).ExecuteRecordApply(context.Background(), nil, &pb.RecordApplyRequest{})
+	if status.Code(err) != codes.Unimplemented {
+		t.Fatalf("empty Apply without a store: got %v, want Unimplemented", err)
+	}
+}
