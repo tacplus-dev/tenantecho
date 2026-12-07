@@ -25,3 +25,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-12-01 looper release v0.2.4 (https://github.com/tacplus-dev/tenantecho/releases/tag/v0.2.4)
 - 2026-12-01 looper release v0.2.5 (https://github.com/tacplus-dev/tenantecho/releases/tag/v0.2.5)
 - 2026-12-01 looper release v0.2.6 (https://github.com/tacplus-dev/tenantecho/releases/tag/v0.2.6)
+- 2026-12-07 agent issue The release image ships alpine 3.24.4's OpenSSL 3.5.9-r0 and busybox 1.37.0-r31 (7 fixable HIGHs): apk upgrade with floors libssl3, libcrypto3 3.5.10-r0, busybox 1.37.0-r32 (#28)
