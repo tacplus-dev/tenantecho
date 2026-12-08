@@ -52,5 +52,5 @@ ARG TARGETARCH
 COPY bin/tenantecho-linux-${TARGETARCH} /usr/local/bin/tenantecho
 USER 65532
 COPY --from=launcher /launcher-${TARGETARCH} /usr/local/bin/launcher
-ENV LAUNCH_CMD="tenantecho" HEALTH_PORT=8443
+ENV LAUNCH_CMD="tenantecho" HEALTH_PORT=8444
 ENTRYPOINT ["launcher"]
