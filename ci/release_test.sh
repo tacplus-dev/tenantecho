@@ -101,4 +101,34 @@ for want in 'apk add --no-cache' 'libssl3=3.5.10-r0' 'libcrypto3=3.5.10-r0' 'bus
 done
 check "the apk upgrade's RUN script parses" "$(bash -n <<<"$upgrade" 2>&1 && echo ok)" "ok"
 
+# The release pipeline (tacplus-dev/looper's publish) builds the image for linux/amd64 and linux/arm64 in one
+# build, from what the gates built on one machine: the Dockerfile COPYs the binary of its platform, by a
+# ${TARGETARCH} path, and nothing from beside it without one, or one machine's binary would ship in every
+# platform's image. The launcher comes from the launcher stage, each binary by its checksum.
+instructions="$(awk '/^[[:space:]]*#/ { next } { l = l $0 } /\\[[:space:]]*$/ { sub(/\\[[:space:]]*$/, " ", l); next } { print l; l = "" }' "$dockerfile")"
+check "the last stage COPYs its platform's tenantecho" \
+  "$(grep -cxF 'COPY bin/tenantecho-linux-${TARGETARCH} /usr/local/bin/tenantecho' <<<"$stage")" "1"
+check "the last stage declares ARG TARGETARCH before that COPY" \
+  "$(awk '/^ARG TARGETARCH$/ { a = 1 } /^COPY bin\/tenantecho-linux-/ { print (a ? "yes" : "no"); exit }' <<<"$stage")" "yes"
+check "the last stage COPYs its platform's launcher from the launcher stage" \
+  "$(grep -cxF 'COPY --from=launcher /launcher-${TARGETARCH} /usr/local/bin/launcher' <<<"$stage")" "1"
+beside="$(while read -r ins args; do
+  [[ "${ins^^}" == COPY || "${ins^^}" == ADD ]] && [[ " $args" != *" --from="* ]] || continue
+  read -ra w <<<"$(sed -E 's/(^|[[:space:]])--[a-z-]+(=[^[:space:]]*)?/ /g' <<<"$args")"
+  for a in "${w[@]:0:${#w[@]}-1}"; do [[ "$a" == *://* || "$a" == *'${TARGETARCH}'* ]] || printf '%s ' "$a"; done
+done <<<"$instructions")"
+check "nothing is copied from beside the Dockerfile without \${TARGETARCH}" "$beside" ""
+check "every ADD by URL is checked by its sha256" \
+  "$(grep -E '^ADD .*://' <<<"$instructions" | grep -cv -e '--checksum=sha256:')" "0"
+# The gates build that binary for both platforms (`binaries`, with a go that only says what it was asked).
+mkdir -p "$scratch/go" "$scratch/binaries"
+printf '#!/usr/bin/env bash\necho "CGO_ENABLED=$CGO_ENABLED GOOS=$GOOS GOARCH=$GOARCH go $*" >>"$GO_LOG"\n' >"$scratch/go/go"
+chmod +x "$scratch/go/go"
+GO_LOG="$scratch/go.log" PATH="$scratch/go:$PATH" \
+  just --justfile "$root/justfile" --working-directory "$scratch/binaries" --no-deps binaries >/dev/null 2>&1 || true
+flags='-trimpath -buildvcs=false -ldflags=-s -w -buildid='
+check "just binaries builds tenantecho for amd64 and arm64" "$(cat "$scratch/go.log" 2>/dev/null)" \
+  "$(for arch in amd64 arm64; do echo "CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build $flags -o bin/tenantecho-linux-$arch ./cmd/tenantecho"; done)"
+check "the gates run just binaries" "$(just --justfile "$root/justfile" --show gates | grep -cw binaries)" "1"
+
 exit "$failed"

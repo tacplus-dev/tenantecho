@@ -39,9 +39,20 @@ release-test:
 web:
   TACPLUS_BIN={{TACPLUS}} {{justfile_directory()}}/ci/web_test.sh
 
+# The release image's binary, for each of its platforms (the Dockerfile COPYs bin/tenantecho-linux-${TARGETARCH}):
+# the release pipeline ships what the gates built, and they run on one machine, so they build it for every
+# platform, not their runner's alone. The flags are ci/release-build.sh's.
+binaries: generate
+  #!/usr/bin/env bash
+  set -euo pipefail
+  for arch in amd64 arm64; do
+    CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
+      -o "bin/tenantecho-linux-$arch" ./cmd/tenantecho
+  done
+
 # The gates every change passes before it lands: the build job runs them in the pinned build image, and
 # release.yml runs them on the tag it releases (README, Releasing).
-gates: test release-test web
+gates: test release-test web binaries
 
 clean:
-  rm -rf tacplus tenantecho web/model web/node_modules web/dist
+  rm -rf tacplus tenantecho bin web/model web/node_modules web/dist

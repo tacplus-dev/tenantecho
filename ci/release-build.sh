@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # The gates and the binaries of a release (.github/workflows/release.yml), in the build image the release's
 # tacplus.lock pins by digest: `just gates`, as the build job runs them on every land, with the image's own
-# tacplus, then the static tenantecho for each architecture, to SRC/bin/linux-<arch>/tenantecho.
+# tacplus, then the static tenantecho for each architecture, to SRC/bin/tenantecho-linux-<arch>: the path and
+# flags of the justfile's `binaries`, so for a tag whose gates have that recipe these are the same bytes again,
+# and a tag from before it gets them too.
 #
 # Usage:  ci/release-build.sh SRC
 #
@@ -30,5 +32,5 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOFLAGS=-buildvcs=false -
     just --justfile "$JUSTFILE" --working-directory "$PWD" gates
     for arch in $ARCHS; do
       CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
-        -o "bin/linux-$arch/tenantecho" ./cmd/tenantecho
+        -o "bin/tenantecho-linux-$arch" ./cmd/tenantecho
     done'
