@@ -133,4 +133,57 @@ check "just binaries builds tenantecho for amd64 and arm64" "$(cat "$scratch/go.
   "$(for arch in amd64 arm64; do echo "CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build $flags -o bin/tenantecho-linux-$arch ./cmd/tenantecho"; done)"
 check "the gates run just binaries" "$(just --justfile "$root/justfile" --show gates | grep -cw binaries)" "1"
 
+# Exercise the release command offline. Only the container boundary, compiler
+# and binaries are simulated. A borrowed pre-metadata recipe stays usable.
+mkdir -p "$scratch/tools" "$scratch/release/bin"
+cp "$root"/{justfile,tacplus.lock} "$scratch/release/"
+cat >"$scratch/tools/docker" <<'DOCKER'
+#!/usr/bin/env bash
+set -eu
+while (( $# )); do
+  case $1 in
+    -e) export "$2"; shift 2 ;;
+    -w) cd "$2"; shift 2 ;;
+    sh) exec "$@" ;;
+    *) shift ;;
+  esac
+done
+exit 1
+DOCKER
+cat >"$scratch/tools/just" <<'JUST'
+#!/usr/bin/env bash
+set -eu
+[[ ${!#} == gates ]]
+if [[ $* == *generation_inputs=--generation-inputs* ]]; then
+  mkdir -p tacplus
+  echo synthetic > tacplus/generation-inputs.json
+fi
+JUST
+cat >"$scratch/tools/go" <<'GO'
+#!/usr/bin/env bash
+set -eu
+while [[ $1 != -o ]]; do shift; done
+echo "$GOARCH" > "$2"
+GO
+chmod +x "$scratch/tools/"*
+release_build() {
+  ARCHS="amd64 arm64" PATH="$scratch/tools:$PATH" "$ci/release-build.sh" "$1" >"$scratch/release.log" 2>&1
+}
+release_build "$scratch/release"
+check "release captures generation inputs with both binaries" \
+  "$(cd "$scratch/release" && sha256sum -c bin/release.sha256 2>/dev/null | grep -c ': OK$' || true)" 3
+for file in tacplus/generation-inputs.json bin/release.sha256; do
+  check "release rejects stale $file" \
+    "$(release_build "$scratch/release" && echo accepted || grep -cF "stale $file" "$scratch/release.log")" 1
+  mv "$scratch/release/$file" "$scratch/"
+done
+mkdir -p "$scratch/unlocked/bin" "$scratch/old/bin"
+sed '/^generation_inputs :=/d' "$root/justfile" > "$scratch/old/justfile"
+for fixture in unlocked old; do
+  release_build "$scratch/$fixture"
+  check "$fixture: build both binaries without claiming evidence" \
+    "$(cd "$scratch/$fixture" && test -s bin/tenantecho-linux-amd64 && test -s bin/tenantecho-linux-arm64 &&
+       test ! -e tacplus/generation-inputs.json && test ! -e bin/release.sha256 && echo ok)" ok
+done
+
 exit "$failed"
