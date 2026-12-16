@@ -29,8 +29,27 @@ echo "release-build.sh: tacplus $(sed -n 's/^tacplus:[[:space:]]*//p' "$lock"), 
 docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e GOFLAGS=-buildvcs=false -e TACPLUS_BIN=tacplus \
   -e ARCHS="${ARCHS:-arm64}" -e JUSTFILE="$justfile" -v "$src:$src" -v "$root:$root" -w "$src" \
   "$image" sh -euc '
-    just --justfile "$JUSTFILE" --working-directory "$PWD" gates
+    # A clean tag with its own evidence-aware recipe can bind the generation
+    # inputs to the final binaries. Older tags keep their original gates.
+    for file in tacplus/generation-inputs.json bin/release.sha256; do
+      if [ -e "$file" ]; then
+        echo "release-build: stale $file, retry with a clean checkout" >&2
+        exit 1
+      fi
+    done
+    set --
+    if [ "$JUSTFILE" = "$PWD/justfile" ] && grep -Eq "^generation_inputs[[:space:]]*:=" "$JUSTFILE"; then
+      set -- generation_inputs=--generation-inputs
+    fi
+    just --justfile "$JUSTFILE" --working-directory "$PWD" "$@" gates
     for arch in $ARCHS; do
       CGO_ENABLED=0 GOOS=linux GOARCH=$arch go build -trimpath -buildvcs=false -ldflags="-s -w -buildid=" \
         -o "bin/tenantecho-linux-$arch" ./cmd/tenantecho
-    done'
+    done
+    if [ "$#" -gt 0 ]; then
+      test -s tacplus/generation-inputs.json
+      set -- tacplus/generation-inputs.json
+      for arch in $ARCHS; do set -- "$@" "bin/tenantecho-linux-$arch"; done
+      sha256sum "$@" > bin/release.sha256.tmp
+      mv bin/release.sha256.tmp bin/release.sha256
+    fi'
