@@ -5,6 +5,8 @@
 # TACPLUS_BIN=tacplus); TACPLUS_BIN overrides it with a tacplus of your own.
 TACPLUS := env_var_or_default("TACPLUS_BIN", "tacplus")
 
+generation_inputs := ""
+
 default: gates
 
 # Regenerate tacplus/ (not committed) with the compiler. Generated code is never committed or edited by
@@ -16,7 +18,7 @@ generate:
     echo "generate: tacplus/ is generated and must not be committed" >&2; exit 1
   fi
   before="$(git diff HEAD | sha256sum)"
-  {{TACPLUS}} build
+  {{TACPLUS}} build {{generation_inputs}}
   if [[ "$(git diff HEAD | sha256sum)" != "$before" ]]; then
     echo "generate: tacplus build changed tracked files:" >&2; git status --short >&2; exit 1
   fi
