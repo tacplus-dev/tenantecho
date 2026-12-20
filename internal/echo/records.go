@@ -29,23 +29,18 @@ import (
 
 // Records is the part of the generated record plane client (stratum's
 // RecordMap, S2S) the record rpcs use: the write surface over tenantecho's
-// three record types.
+// two record types.
 type Records interface {
 	PutEchoRecordMemory(ctx context.Context, req *query_pb.PutEchoRecordMemoryRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
 	PutEchoRecordLocal(ctx context.Context, req *query_pb.PutEchoRecordLocalRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
-	PutEchoRecordRemote(ctx context.Context, req *query_pb.PutEchoRecordRemoteRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
 	InsertIfAbsentEchoRecordMemory(ctx context.Context, req *query_pb.InsertIfAbsentEchoRecordMemoryRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
 	InsertIfAbsentEchoRecordLocal(ctx context.Context, req *query_pb.InsertIfAbsentEchoRecordLocalRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
-	InsertIfAbsentEchoRecordRemote(ctx context.Context, req *query_pb.InsertIfAbsentEchoRecordRemoteRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
 	ReplaceIfUnchangedEchoRecordMemory(ctx context.Context, req *query_pb.ReplaceIfUnchangedEchoRecordMemoryRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
 	ReplaceIfUnchangedEchoRecordLocal(ctx context.Context, req *query_pb.ReplaceIfUnchangedEchoRecordLocalRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
-	ReplaceIfUnchangedEchoRecordRemote(ctx context.Context, req *query_pb.ReplaceIfUnchangedEchoRecordRemoteRequest, opts ...grpc.CallOption) (*query_pb.RecordWriteResult, error)
 	GetEchoRecordMemory(ctx context.Context, req *query_pb.GetEchoRecordMemoryRequest, opts ...grpc.CallOption) (*query_pb.GetEchoRecordMemoryResponse, error)
 	GetEchoRecordLocal(ctx context.Context, req *query_pb.GetEchoRecordLocalRequest, opts ...grpc.CallOption) (*query_pb.GetEchoRecordLocalResponse, error)
-	GetEchoRecordRemote(ctx context.Context, req *query_pb.GetEchoRecordRemoteRequest, opts ...grpc.CallOption) (*query_pb.GetEchoRecordRemoteResponse, error)
 	WatchEchoRecordMemoryChanges(ctx context.Context, req *query_pb.WatchEchoRecordMemoryChangesRequest, opts ...grpc.CallOption) (iter.Seq2[*query_pb.EchoRecordMemoryWatchEvent, error], error)
 	WatchEchoRecordLocalChanges(ctx context.Context, req *query_pb.WatchEchoRecordLocalChangesRequest, opts ...grpc.CallOption) (iter.Seq2[*query_pb.EchoRecordLocalWatchEvent, error], error)
-	WatchEchoRecordRemoteChanges(ctx context.Context, req *query_pb.WatchEchoRecordRemoteChangesRequest, opts ...grpc.CallOption) (iter.Seq2[*query_pb.EchoRecordRemoteWatchEvent, error], error)
 	Apply(ctx context.Context, req *query_pb.RecordApplyRequest, opts ...grpc.CallOption) (*query_pb.RecordApplyResponse, error)
 }
 
@@ -191,62 +186,6 @@ var recordTypes = map[pb.RecordLevel]recordType{
 			return nil
 		},
 	},
-	pb.RecordLevel_RECORD_LEVEL_REMOTE: {
-		name: "tenantecho.EchoRecordRemote",
-		put: func(ctx context.Context, r Records, c call) (*query_pb.RecordWriteResult, error) {
-			return r.PutEchoRecordRemote(ctx, &query_pb.PutEchoRecordRemoteRequest{Item: remoteRow(c), TargetTenant: c.tenant, TraceId: c.trace})
-		},
-		insert: func(ctx context.Context, r Records, c call) (*query_pb.RecordWriteResult, error) {
-			return r.InsertIfAbsentEchoRecordRemote(ctx, &query_pb.InsertIfAbsentEchoRecordRemoteRequest{Item: remoteRow(c), TargetTenant: c.tenant, TraceId: c.trace})
-		},
-		replace: func(ctx context.Context, r Records, c call) (*query_pb.RecordWriteResult, error) {
-			return r.ReplaceIfUnchangedEchoRecordRemote(ctx, remoteReplace(c))
-		},
-		get: func(ctx context.Context, r Records, c call) (echoRecord, int64, error) {
-			resp, err := r.GetEchoRecordRemote(ctx, &query_pb.GetEchoRecordRemoteRequest{Key: c.key, TargetTenant: c.tenant, TraceId: c.trace})
-			return resp.GetItem(), resp.GetRevision(), err
-		},
-		watch: func(ctx context.Context, r Records, c call, from int64, send func(*pb.RecordChange) error) error {
-			events, err := r.WatchEchoRecordRemoteChanges(ctx, &query_pb.WatchEchoRecordRemoteChangesRequest{FromRevision: from, TargetTenant: c.tenant, TraceId: c.trace})
-			if err != nil {
-				return err
-			}
-			for ev, err := range events {
-				if err != nil {
-					return err
-				}
-				var change *pb.RecordChange
-				switch e := ev.GetEvent().(type) {
-				case *query_pb.EchoRecordRemoteWatchEvent_SnapshotItem:
-					change = snapshotItem(e.SnapshotItem)
-				case *query_pb.EchoRecordRemoteWatchEvent_SnapshotDone:
-					change = snapshotDone(e.SnapshotDone)
-				case *query_pb.EchoRecordRemoteWatchEvent_Delta:
-					change = delta(e.Delta.GetType(), e.Delta.GetItem(), e.Delta.GetRevision())
-				default:
-					return status.Errorf(codes.Internal, "an EchoRecordRemote watch event with no event: %v", ev)
-				}
-				if err := send(change); err != nil {
-					return err
-				}
-			}
-			return nil
-		},
-		op: func(verb pb.RecordApplyVerb, c call) *query_pb.RecordOp {
-			switch verb {
-			case pb.RecordApplyVerb_RECORD_APPLY_VERB_PUT:
-				return &query_pb.RecordOp{TraceId: c.trace, Op: &query_pb.RecordOp_PutEchoRecordRemote{
-					PutEchoRecordRemote: &query_pb.PutEchoRecordRemoteRequest{Item: remoteRow(c), TargetTenant: c.tenant, TraceId: c.trace}}}
-			case pb.RecordApplyVerb_RECORD_APPLY_VERB_INSERT_IF_ABSENT:
-				return &query_pb.RecordOp{TraceId: c.trace, Op: &query_pb.RecordOp_InsertIfAbsentEchoRecordRemote{
-					InsertIfAbsentEchoRecordRemote: &query_pb.InsertIfAbsentEchoRecordRemoteRequest{Item: remoteRow(c), TargetTenant: c.tenant, TraceId: c.trace}}}
-			case pb.RecordApplyVerb_RECORD_APPLY_VERB_REPLACE_IF_UNCHANGED:
-				return &query_pb.RecordOp{TraceId: c.trace, Op: &query_pb.RecordOp_ReplaceIfUnchangedEchoRecordRemote{
-					ReplaceIfUnchangedEchoRecordRemote: remoteReplace(c)}}
-			}
-			return nil
-		},
-	},
 }
 
 // The rows a call writes, stamped with its trace_id like any event.
@@ -256,10 +195,6 @@ func memoryRow(c call) *pb.EchoRecordMemory {
 
 func localRow(c call) *pb.EchoRecordLocal {
 	return &pb.EchoRecordLocal{Key: c.key, Owner: c.owner, Value: c.value, TraceId: c.trace}
-}
-
-func remoteRow(c call) *pb.EchoRecordRemote {
-	return &pb.EchoRecordRemote{Key: c.key, Owner: c.owner, Value: c.value, TraceId: c.trace}
 }
 
 func memoryReplace(c call) *query_pb.ReplaceIfUnchangedEchoRecordMemoryRequest {
@@ -274,14 +209,6 @@ func localReplace(c call) *query_pb.ReplaceIfUnchangedEchoRecordLocalRequest {
 	return &query_pb.ReplaceIfUnchangedEchoRecordLocalRequest{
 		Item:         localRow(c),
 		Expected:     &query_pb.ReplaceIfUnchangedEchoRecordLocalRequest_ExpectedRevision{ExpectedRevision: c.expected},
-		TargetTenant: c.tenant, TraceId: c.trace,
-	}
-}
-
-func remoteReplace(c call) *query_pb.ReplaceIfUnchangedEchoRecordRemoteRequest {
-	return &query_pb.ReplaceIfUnchangedEchoRecordRemoteRequest{
-		Item:         remoteRow(c),
-		Expected:     &query_pb.ReplaceIfUnchangedEchoRecordRemoteRequest_ExpectedRevision{ExpectedRevision: c.expected},
 		TargetTenant: c.tenant, TraceId: c.trace,
 	}
 }

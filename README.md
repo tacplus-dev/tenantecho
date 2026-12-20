@@ -25,7 +25,7 @@ Registered in the tacplus registry as `tenantecho`, id 103.
 fleet-seatrials' functional suite proves the record plane and S2S through the fleet's client, and no other
 client-facing rpc reaches them: stratum's record write surface is S2S only, and a client cannot hold a
 tenant service's token (#19). tenantecho owns one `(spec.record)` type per durability floor,
-`EchoRecordMemory`, `EchoRecordLocal` and `EchoRecordRemote` (`{key, owner, value}`, tenantecho alone writing,
+`EchoRecordMemory` and `EchoRecordLocal` (`{key, owner, value}`, tenantecho alone writing,
 reading and watching them), and drives the plane for its callers. Each rpc routes by `tenant` like `Ping`,
 names a `level` that picks the type, and is one call of the plane on that tenant's stratum (the names lead with
 tacplus' registered verbs, the plane's own verb, `Put`, `Apply` and the rest being none, in the noun):
@@ -41,7 +41,9 @@ tacplus' registered verbs, the plane's own verb, `Put`, `Apply` and the rest bei
 
 A refusal is the plane's, code and message unchanged: tenantecho rewrites none, so a failing suite item names
 the plane's own answer. The durability floor is the generated wrapper's (a write is acked at its type's
-level, an `Apply` at the highest of its ops'); a `REMOTE` write needs a fleet with a cross-region redo. The
+level, an `Apply` at the highest of its ops'). REMOTE durability is retired (tacplus#1320): `EchoRecordRemote`
+is gone and `RECORD_LEVEL_REMOTE` (3) is reserved; tenantecho refuses level 3 itself (`INVALID_ARGUMENT`), as it
+does any level that names no type, before any call of the plane. The
 platform ends a `SubscribeRecordChanges` when the caller's token expires (`UNAUTHENTICATED`), not tenantecho. The rows
 live in the fleet's stratum, so a fleet running 0.3 builds stratum with tenantecho's records in its set.
 
