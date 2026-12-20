@@ -42,3 +42,4 @@ Append-only: add entries at the end, never edit or remove one (CI enforces it). 
 - 2026-12-12 project looper: tacplus pin → main b02000fe, the post-acceptance batch (kernel#35 tid, #1259, #132 trace publisher import, #1038; tacplus#1169)
 - 2026-12-13 project looper: tacplus pin → main 987bf3cd (#1038: the fleet build table from registry declarations; the fleet release check wants records built with tacplus's release record)
 - 2026-12-14 project looper: tacplus pin → main 8a65bbc1 (#1169: the Go pool keeps its active endpoint through a health blip; the fleet release check wants records built with tacplus's release record)
+- 2026-12-20 agent claude-takeover: tacplus pin → main 67ac365c (main-green); EchoRecordRemote, its record_read and RECORD_LEVEL_REMOTE removed (3 and the name reserved), since REMOTE durability is retired and generation refuses DURABILITY_REMOTE (tacplus-dev/tacplus#1320)
