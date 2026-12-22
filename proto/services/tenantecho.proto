@@ -87,14 +87,14 @@ message PingPigeonResponse {
 // ---------------------------------------------------------------------------
 // The record plane's test surface (#19): the fleet's functional suite
 // (fleet-seatrials) drives stratum's generated record write surface through
-// these rpcs, since that surface is S2S only. tenantecho owns one record type
-// per durability floor, written, read and watched by tenantecho alone, and
+// these rpcs, since that surface is S2S only. tenantecho owns two durable
+// record types, written, read and watched by tenantecho alone, and
 // keeps no state of its own: every answer is the plane's, and every refusal
 // is the plane's code and message, passed through unchanged.
 // ---------------------------------------------------------------------------
 
-// EchoRecordMemory is acked in memory on the store's members: lost on a full
-// restart of the tenant's store.
+// EchoRecordMemory retains its original name for existing callers. Like
+// EchoRecordLocal, it requires a local redo write before acknowledgment.
 message EchoRecordMemory {
   option (spec.record) = {
     key: "key"
@@ -106,7 +106,7 @@ message EchoRecordMemory {
     s2s_write: {auth_services: ["tenantecho"]}
     s2s_read: {auth_services: ["tenantecho"]}
     s2s_subscribe: {auth_services: ["tenantecho"]}
-    durability: DURABILITY_MEMORY
+    durability: DURABILITY_LOCAL
   };
   // key is the caller's.
   string key = 1 [(spec.assert_required) = true, (spec.assert_max_size) = 256];
@@ -135,8 +135,7 @@ message EchoRecordLocal {
   string tenant_namespace = 4 [(spec.store_namespace) = true, (spec.assert_max_size) = 512];
 }
 
-// RecordLevel picks the record type a request reads or writes: one per
-// durability floor.
+// RecordLevel selects the record type. Both use local redo.
 enum RecordLevel {
   RECORD_LEVEL_UNSPECIFIED = 0;
   RECORD_LEVEL_MEMORY = 1; // EchoRecordMemory

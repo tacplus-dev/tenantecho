@@ -24,7 +24,7 @@ Registered in the tacplus registry as `tenantecho`, id 103.
 
 fleet-seatrials' functional suite proves the record plane and S2S through the fleet's client, and no other
 client-facing rpc reaches them: stratum's record write surface is S2S only, and a client cannot hold a
-tenant service's token (#19). tenantecho owns one `(spec.record)` type per durability floor,
+tenant service's token (#19). tenantecho owns two durable `(spec.record)` types,
 `EchoRecordMemory` and `EchoRecordLocal` (`{key, owner, value}`, tenantecho alone writing,
 reading and watching them), and drives the plane for its callers. Each rpc routes by `tenant` like `Ping`,
 names a `level` that picks the type, and is one call of the plane on that tenant's stratum (the names lead with
@@ -40,8 +40,8 @@ tacplus' registered verbs, the plane's own verb, `Put`, `Apply` and the rest bei
 | `SubscribeRecordChanges` | `Watch<T>Changes` from `from_revision`, relayed | a stream of `RecordChange`: from 0 the snapshot and `SNAPSHOT_DONE` (its revision), then `ADD`/`MODIFY`/`DELETE` with their revisions; resumed from the last revision received, none missed or repeated |
 
 A refusal is the plane's, code and message unchanged: tenantecho rewrites none, so a failing suite item names
-the plane's own answer. The durability floor is the generated wrapper's (a write is acked at its type's
-level, an `Apply` at the highest of its ops'). REMOTE durability is retired (tacplus#1320): `EchoRecordRemote`
+the plane's own answer. On Red Bear both types require local redo before acknowledgment. The legacy
+`MEMORY` selector still identifies `EchoRecordMemory` so existing callers can address the same rows. REMOTE durability is retired (tacplus#1320): `EchoRecordRemote`
 is gone and `RECORD_LEVEL_REMOTE` (3) is reserved; tenantecho refuses level 3 itself (`INVALID_ARGUMENT`), as it
 does any level that names no type, before any call of the plane. The
 platform ends a `SubscribeRecordChanges` when the caller's token expires (`UNAUTHENTICATED`), not tenantecho. The rows

@@ -14,10 +14,22 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	pb "github.com/tacplus-dev/tenantecho/tacplus/types/services/tenantecho"
+	"github.com/tacplus-dev/tenantecho/tacplus/types/sys/spec"
 	query_pb "github.com/tacplus-dev/tenantecho/tacplus/types/vservices/query"
 )
+
+func TestRecordDurability(t *testing.T) {
+	for _, row := range []proto.Message{&pb.EchoRecordMemory{}, &pb.EchoRecordLocal{}} {
+		desc := row.ProtoReflect().Descriptor()
+		record := proto.GetExtension(desc.Options(), spec.E_Record).(*spec.RecordAnnotation)
+		if got := record.GetDurability(); got != spec.Durability_DURABILITY_LOCAL {
+			t.Errorf("%s durability = %v, want LOCAL", desc.FullName(), got)
+		}
+	}
+}
 
 // fakeStore is stratum's record write surface over tenantecho's two record
 // types, as the plane documents it (tacplus docs/RECORD_EVENT_MODEL.md, Write
